@@ -1,0 +1,16 @@
+https://www.tesla.com/sites/default/files/downloads/Model_3_New_Vehicle_Limited_Warranty_NA_en.pdf?utm_source=chatgpt.com
+
+Model 3 with Standard or Mid-Range Battery - 8 years or 100,000 miles (160,000 km),
+whichever comes first, with minimum 70% retention of Battery capacity* over the warranty
+period.
+
+| Build Year                    | Good to Buy?  | Notes                                                             |
+| ----------------------------- | ------------- | ----------------------------------------------------------------- |
+| **2017–Early 2019**           | ❌ Avoid       | HW2.0 / HW2.5, older MCU, lower resale, limited FSD compatibility |
+| **Mid-2019–2020**             | ✔️ Acceptable | HW3 standard, good value, but no heat pump                        |
+| **2021–2023**                 | ⭐ Recommended | Heat pump, improved build quality, mature HW3, LFP on SR          |
+| **Late 2023–2025 (Highland)** | ⭐⭐ Best       | HW4, new cameras, most future-proof                               |
+
+https://caredge.com/tesla/model-3/depreciation
+
+Tesla depreciation is best between age 3 and 8! So max model must be at most 6 years old, i.e. 2019.
