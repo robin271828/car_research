@@ -1,6 +1,5 @@
 """Plotting module for car listings with Pareto frontier analysis."""
 
-import argparse
 import sqlite3
 from datetime import datetime
 from pathlib import Path
@@ -268,9 +267,9 @@ def plot_listings(
         print("No listings to plot")
         return
 
-    # Default warranty year: current year - 8
+    # 8-year battery warranty that should still hold after 2 years of ownership
     if warranty_year is None:
-        warranty_year = datetime.now().year - 8
+        warranty_year = datetime.now().year + 2 - 8
 
     # Extract data
     prices = [car["price"] / 1000 for car in listings]  # in thousands
@@ -581,93 +580,35 @@ def print_pareto_summary(pareto_cars: List[dict]):
             print(f"  URL: {car['url']}")
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description="Plot car listings with Pareto frontier analysis"
-    )
-    parser.add_argument(
-        "--db",
-        "-d",
-        default="cars.db",
-        help="SQLite database file (default: cars.db)",
-    )
-    parser.add_argument(
-        "--output",
-        "-o",
-        default=None,
-        help="Output image file (e.g., plot.png). If not specified, shows interactive plot.",
-    )
-    current_year = datetime.now().year
-    # Default: account for 2 years of ownership, so warranty expires at current_year + 2 - 8
-    default_warranty_year = current_year + 2 - 8  # 2019 for 2025
-    parser.add_argument(
-        "--warranty-year",
-        type=int,
-        default=default_warranty_year,
-        help=f"Oldest model year with warranty after 2yr ownership (default: {default_warranty_year})",
-    )
-    parser.add_argument(
-        "--warranty-miles",
-        type=int,
-        default=100_000,
-        help="Battery warranty mileage limit (default: 100000)",
-    )
-    parser.add_argument(
-        "--miles-per-year",
-        type=int,
-        default=10_000,
-        help="Expected miles driven per year for depreciation calc (default: 10000)",
-    )
-    parser.add_argument(
-        "--source",
-        "-s",
-        default=None,
-        help="Filter by source (e.g., 'cargurus', 'tesla'). Default: all sources.",
-    )
-    parser.add_argument(
-        "--color-by",
-        "-c",
-        choices=["trim", "source"],
-        default="trim",
-        help="Color points by 'trim' (Long Range/Performance/Standard) or 'source' (CarGurus/Tesla). Default: trim.",
-    )
-
-    args = parser.parse_args()
-
-    if not Path(args.db).exists():
-        print(f"Error: Database file '{args.db}' not found")
+def run(
+    db_path: str,
+    output_path: str = None,
+    warranty_year: int = None,
+    warranty_miles: int = 100_000,
+    miles_per_year: int = 10_000,
+    source: str = None,
+    color_by: str = "trim",
+) -> int:
+    """Print the Pareto-optimal cars in a database and plot all of them."""
+    if not Path(db_path).exists():
+        print(f"Error: database '{db_path}' not found. Collect some listings first.")
         return 1
 
-    # Load data
-    source_msg = f" (source: {args.source})" if args.source else ""
-    print(f"Loading listings from {args.db}{source_msg}...")
-    listings = load_listings(args.db, source=args.source)
-    print(f"Found {len(listings)} listings")
-
+    listings = load_listings(db_path, source=source)
     if not listings:
-        print("No listings found with valid price, year, and mileage")
+        print(f"No listings with a price, year and mileage in {db_path}")
         return 1
+    print(f"Found {len(listings)} listings in {db_path}")
 
-    # Calculate Pareto frontier
     pareto_cars = calculate_pareto_frontier(listings)
-    print(f"Found {len(pareto_cars)} Pareto-optimal cars")
-
-    # Print summary
     print_pareto_summary(pareto_cars)
-
-    # Plot
     plot_listings(
         listings,
         pareto_cars,
-        warranty_year=args.warranty_year,
-        warranty_miles=args.warranty_miles,
-        output_path=args.output,
-        miles_per_year=args.miles_per_year,
-        color_by=args.color_by,
+        warranty_year=warranty_year,
+        warranty_miles=warranty_miles,
+        output_path=output_path,
+        miles_per_year=miles_per_year,
+        color_by=color_by,
     )
-
     return 0
-
-
-if __name__ == "__main__":
-    exit(main())

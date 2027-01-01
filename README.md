@@ -1,90 +1,95 @@
 # Car Search
 
-Scrape car listings from CarGurus and Tesla, visualize with Pareto frontier analysis.
+Find a good deal on a used Tesla. This tool collects listings from CarGurus (and, when it
+lets you, from Tesla's own used inventory), then shows which cars no other listing beats on
+price, age and mileage together.
 
-## Setup
+![Example plot](examples/pareto_plot.png)
+
+## Install
+
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which also installs
+Python for you. Then:
 
 ```bash
+git clone https://github.com/robin271828/car_research.git
+cd car_research
 uv sync
-uv run playwright install chromium firefox
+uv run playwright install chromium
 ```
 
-## Usage
+On Linux, if the browser does not start, run `uv run playwright install-deps chromium` too.
 
-### Scrape from CarGurus
+## Use
+
+Collect Model 3 listings within 100 miles of your ZIP code, then plot them:
 
 ```bash
-# Basic usage - copy URL from CarGurus with your filters applied
-uv run python main.py --url "https://www.cargurus.com/Cars/l-Used-Tesla-Model-3-d2475"
-
-# Show browser (for solving CAPTCHA)
-uv run python main.py --url "..." --visible
-
-# Limit pages
-uv run python main.py --url "..." --max-pages 3
-
-# Custom database
-uv run python main.py --url "..." --db my_cars.db
+uv run car-search cargurus --model 3 --zip 95051 --range 100
+uv run car-search plot
 ```
 
-### Scrape from Tesla
+`plot` prints the best cars with links and opens the chart. Add `--output plot.png` to save
+it to a file instead.
+
+Listings are saved in `cars.db`. Running a search again adds new cars and updates prices,
+but sold cars stay in the file. Use a separate file for each model, and a new one when you
+want a fresh start:
 
 ```bash
-# Basic usage - scrape Tesla Model 3 used inventory
-uv run python -m cargurus_scraper.tesla_scraper --zip 95051
-
-# Tesla has strong bot detection - use visible mode
-uv run python -m cargurus_scraper.tesla_scraper --zip 95051 --visible
-
-# Specify model and search range
-uv run python -m cargurus_scraper.tesla_scraper --model m3 --zip 95051 --range 100
+uv run car-search cargurus --model y --zip 95051 --db model-y.db
+uv run car-search plot --db model-y.db
 ```
 
-**Note**: Tesla uses aggressive bot detection (Akamai). Headless mode will likely be blocked. Use `--visible` to run with a visible browser window.
+Only cars inside the radius are collected, not ones a dealer would deliver from further away.
 
-### Plot listings
+To use more filters (price, trim, year) or include delivery, set them on https://www.cargurus.com and pass the
+address of the results page, in quotes:
 
 ```bash
-# Interactive plot
-uv run python -m cargurus_scraper.plotter
-
-# Save to file
-uv run python -m cargurus_scraper.plotter --output plot.png
-
-# Custom warranty limits
-uv run python -m cargurus_scraper.plotter --warranty-year 2019 --warranty-miles 100000
+uv run car-search cargurus --url "https://www.cargurus.com/search?..."
 ```
 
-## Features
+To try the plot without collecting anything:
 
-- **Scraper**: Playwright-based scraper that handles JavaScript rendering and pagination
-- **Database**: SQLite storage with history tracking (multiple scrapes per listing)
-- **Plotter**: Two side-by-side scatter plots with:
-  - Price vs Year
-  - Price vs Mileage
-  - Pareto frontier highlighting (optimal price/year/mileage combinations)
-  - Trend lines per trim type (Long Range, Performance, Standard/RWD)
-  - Warranty limit lines
+```bash
+uv run car-search plot --db examples/cargurus-model3-2025-11.db
+```
 
-## CLI Options
+### Tesla's own inventory
 
-### Scraper (`main.py`)
+```bash
+uv run car-search tesla --model 3 --zip 95051
+```
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--url, -u` | required | CarGurus search URL |
-| `--db, -d` | `cars.db` | SQLite database file |
-| `--max-pages, -m` | all | Max pages to scrape |
-| `--delay` | 3.0 | Seconds between pages |
-| `--visible, -v` | false | Show browser window |
-| `--quiet, -q` | false | Suppress output |
+This opens a browser window. Tesla has strong bot detection and may refuse with "Tesla
+blocked the request". In that case use `cargurus`.
 
-### Plotter (`-m cargurus_scraper.plotter`)
+## Options
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| `--db, -d` | `cars.db` | SQLite database file |
-| `--output, -o` | interactive | Output image file |
-| `--warranty-year` | 2019 | Warranty year limit (for 2yr ownership) |
-| `--warranty-miles` | 100000 | Warranty mileage limit |
-# car_research
+`uv run car-search <command> --help` lists everything. The most useful ones:
+
+| Command | Option | Default | Meaning |
+|---|---|---|---|
+| `cargurus`, `tesla` | `--model` | `3` | `3`, `y`, `s` or `x` |
+| `cargurus`, `tesla` | `--zip` | | ZIP code to search around |
+| `cargurus`, `tesla` | `--range` | `100` | Search radius in miles, `0` for nationwide |
+| `cargurus` | `--max-pages` | all | Stop after this many pages |
+| `cargurus` | `--visible` | off | Show the browser, to solve a CAPTCHA |
+| `plot` | `--output` | | Save the chart to an image |
+| `plot` | `--warranty-year` | this year - 6 | Oldest model year to consider |
+| `plot` | `--warranty-miles` | `100000` | Battery warranty mileage limit |
+| `plot` | `--color-by` | `trim` | `trim` or `source` |
+
+The warranty defaults assume an 8 year, 100,000 mile battery warranty that should last
+through two years of ownership. Some trims are covered for more miles, so check the car you
+are buying.
+
+## Development
+
+```bash
+uv run pytest
+```
+
+The sites change their pages now and then. If `cargurus` reports that the format may have
+changed, `cargurus_scraper/parser.py` is the place to look.

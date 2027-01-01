@@ -3,7 +3,7 @@
 import sqlite3
 from datetime import datetime
 from pathlib import Path
-from typing import List
+from typing import Iterable
 
 from .models import CarListing
 
@@ -90,7 +90,7 @@ class Database:
                     (
                         listing.id,
                         listing.source,
-                        listing.scraped_at or datetime.now(),
+                        (listing.scraped_at or datetime.now()).isoformat(" "),
                         listing.url,
                         listing.year,
                         listing.make,
@@ -121,7 +121,7 @@ class Database:
             except sqlite3.IntegrityError:
                 return False
 
-    def insert_listings(self, listings: List[CarListing]) -> tuple[int, int]:
+    def insert_listings(self, listings: Iterable[CarListing]) -> tuple[int, int]:
         """Insert multiple listings. Returns (inserted_count, skipped_count)."""
         inserted = 0
         skipped = 0
@@ -131,15 +131,3 @@ class Database:
             else:
                 skipped += 1
         return inserted, skipped
-
-    def get_listing_count(self) -> int:
-        """Get total number of listings in database."""
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.execute("SELECT COUNT(*) FROM listings")
-            return cursor.fetchone()[0]
-
-    def get_unique_listing_count(self) -> int:
-        """Get number of unique listing IDs in database."""
-        with sqlite3.connect(self.db_path) as conn:
-            cursor = conn.execute("SELECT COUNT(DISTINCT id) FROM listings")
-            return cursor.fetchone()[0]
